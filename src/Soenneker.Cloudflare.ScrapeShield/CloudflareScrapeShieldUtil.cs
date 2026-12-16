@@ -1,11 +1,12 @@
 using Microsoft.Extensions.Logging;
-using Soenneker.Cloudflare.OpenApiClient;
 using Soenneker.Cloudflare.OpenApiClient.Models;
+using Soenneker.Cloudflare.OpenApiClient.Zones.Item.Settings;
 using Soenneker.Cloudflare.ScrapeShield.Abstract;
 using Soenneker.Cloudflare.Utils.Client.Abstract;
 using Soenneker.Extensions.Task;
 using Soenneker.Extensions.ValueTask;
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -28,8 +29,8 @@ public sealed class CloudflareScrapeShieldUtil : ICloudflareScrapeShieldUtil
     {
         try
         {
-            CloudflareOpenApiClient client = await _clientUtil.Get(cancellationToken).NoSync();
-            return await client.Zones[zoneId].Settings[_hotlinkProtectionSettingId].GetAsync(cancellationToken: cancellationToken).NoSync();
+            SettingsRequestBuilder requests = await GetSettingsBuilder(zoneId, cancellationToken).NoSync();
+            return await requests[_hotlinkProtectionSettingId].GetAsync(cancellationToken: cancellationToken).NoSync();
         }
         catch (Exception ex)
         {
@@ -42,7 +43,7 @@ public sealed class CloudflareScrapeShieldUtil : ICloudflareScrapeShieldUtil
     {
         try
         {
-            CloudflareOpenApiClient client = await _clientUtil.Get(cancellationToken).NoSync();
+            SettingsRequestBuilder requests = await GetSettingsBuilder(zoneId, cancellationToken).NoSync();
             ZonesHotlinkProtectionValue value = Enum.Parse<ZonesHotlinkProtectionValue>(settings.Result?.ZonesHotlinkProtection?.Value?.ToString() ??
                                                    throw new InvalidOperationException("The supplied settings do not contain a Hotlink Protection value"));
 
@@ -56,7 +57,7 @@ public sealed class CloudflareScrapeShieldUtil : ICloudflareScrapeShieldUtil
                     }
                 }
             };
-            return await client.Zones[zoneId].Settings[_hotlinkProtectionSettingId].PatchAsync(request, cancellationToken: cancellationToken).NoSync();
+            return await requests[_hotlinkProtectionSettingId].PatchAsync(request, cancellationToken: cancellationToken).NoSync();
         }
         catch (Exception ex)
         {
@@ -69,7 +70,7 @@ public sealed class CloudflareScrapeShieldUtil : ICloudflareScrapeShieldUtil
     {
         try
         {
-            CloudflareOpenApiClient client = await _clientUtil.Get(cancellationToken).NoSync();
+            SettingsRequestBuilder requests = await GetSettingsBuilder(zoneId, cancellationToken).NoSync();
             var request = new ZonesZoneSettingsSingleRequest
             {
                 ZonesZoneSettingsSingleRequestOneOf2 = new ZonesZoneSettingsSingleRequestOneOf2
@@ -80,7 +81,7 @@ public sealed class CloudflareScrapeShieldUtil : ICloudflareScrapeShieldUtil
                     }
                 }
             };
-            return await client.Zones[zoneId].Settings[_hotlinkProtectionSettingId].PatchAsync(request, cancellationToken: cancellationToken).NoSync();
+            return await requests[_hotlinkProtectionSettingId].PatchAsync(request, cancellationToken: cancellationToken).NoSync();
         }
         catch (Exception ex)
         {
@@ -93,7 +94,7 @@ public sealed class CloudflareScrapeShieldUtil : ICloudflareScrapeShieldUtil
     {
         try
         {
-            CloudflareOpenApiClient client = await _clientUtil.Get(cancellationToken).NoSync();
+            SettingsRequestBuilder requests = await GetSettingsBuilder(zoneId, cancellationToken).NoSync();
             var request = new ZonesZoneSettingsSingleRequest
             {
                 ZonesZoneSettingsSingleRequestOneOf2 = new ZonesZoneSettingsSingleRequestOneOf2
@@ -104,12 +105,20 @@ public sealed class CloudflareScrapeShieldUtil : ICloudflareScrapeShieldUtil
                     }
                 }
             };
-            return await client.Zones[zoneId].Settings[_hotlinkProtectionSettingId].PatchAsync(request, cancellationToken: cancellationToken).NoSync();
+            return await requests[_hotlinkProtectionSettingId].PatchAsync(request, cancellationToken: cancellationToken).NoSync();
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error disabling Hotlink Protection for zone {ZoneId}", zoneId);
             throw;
         }
+    }
+
+    private async ValueTask<SettingsRequestBuilder> GetSettingsBuilder(string zoneId, CancellationToken cancellationToken)
+    {
+        // Cloudflare deprecated bulk settings access. Keep using the individual setting endpoints.
+        var adapter = await _clientUtil.GetRequestAdapter(cancellationToken).NoSync();
+        string baseUrl = adapter.BaseUrl ?? throw new InvalidOperationException("The Cloudflare request adapter has no base URL.");
+        return new SettingsRequestBuilder(new Dictionary<string, object> { ["baseurl"] = baseUrl, ["zoneId"] = zoneId }, adapter);
     }
 }
