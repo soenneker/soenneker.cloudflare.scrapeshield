@@ -15,6 +15,18 @@ namespace Soenneker.Cloudflare.ScrapeShield;
 /// <inheritdoc cref="ICloudflareScrapeShieldUtil" />
 public sealed class CloudflareScrapeShieldUtil : ICloudflareScrapeShieldUtil
 {
+    private static readonly Action<ILogger, string?, Exception?> _logGetHotlinkProtectionSettingsFailed =
+        LoggerMessage.Define<string?>(LogLevel.Error, default, "Error getting Hotlink Protection settings for zone {ZoneId}");
+
+    private static readonly Action<ILogger, string?, Exception?> _logUpdateHotlinkProtectionSettingsFailed =
+        LoggerMessage.Define<string?>(LogLevel.Error, default, "Error updating Hotlink Protection settings for zone {ZoneId}");
+
+    private static readonly Action<ILogger, string?, Exception?> _logEnableHotlinkProtectionFailed =
+        LoggerMessage.Define<string?>(LogLevel.Error, default, "Error enabling Hotlink Protection for zone {ZoneId}");
+
+    private static readonly Action<ILogger, string?, Exception?> _logDisableHotlinkProtectionFailed =
+        LoggerMessage.Define<string?>(LogLevel.Error, default, "Error disabling Hotlink Protection for zone {ZoneId}");
+
     private readonly ICloudflareClientUtil _clientUtil;
     private readonly ILogger<CloudflareScrapeShieldUtil> _logger;
     private const string _hotlinkProtectionSettingId = "hotlink_protection";
@@ -34,7 +46,7 @@ public sealed class CloudflareScrapeShieldUtil : ICloudflareScrapeShieldUtil
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error getting Hotlink Protection settings for zone {ZoneId}", zoneId);
+            _logGetHotlinkProtectionSettingsFailed(_logger, zoneId, ex);
             throw;
         }
     }
@@ -61,7 +73,7 @@ public sealed class CloudflareScrapeShieldUtil : ICloudflareScrapeShieldUtil
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error updating Hotlink Protection settings for zone {ZoneId}", zoneId);
+            _logUpdateHotlinkProtectionSettingsFailed(_logger, zoneId, ex);
             throw;
         }
     }
@@ -85,7 +97,7 @@ public sealed class CloudflareScrapeShieldUtil : ICloudflareScrapeShieldUtil
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error enabling Hotlink Protection for zone {ZoneId}", zoneId);
+            _logEnableHotlinkProtectionFailed(_logger, zoneId, ex);
             throw;
         }
     }
@@ -109,7 +121,7 @@ public sealed class CloudflareScrapeShieldUtil : ICloudflareScrapeShieldUtil
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error disabling Hotlink Protection for zone {ZoneId}", zoneId);
+            _logDisableHotlinkProtectionFailed(_logger, zoneId, ex);
             throw;
         }
     }
